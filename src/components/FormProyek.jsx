@@ -1,95 +1,87 @@
-import FormPin from "@/components/FormPin";
-import FormProyek from "@/components/FormProyek";
-import KonfirmasiHapus from "@/components/KonfirmasiHapus";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { sudahMasuk } from "@/lib/pin";
-import { supabaseAdmin } from "@/lib/supabase-admin";
-import { hapusPesan, keluarKelola, sematkanPesan, tambahProyek } from "@/app/kelola/actions";
+"use client";
 
-export const metadata = {
-  title: "Kelola Data",
-};
+import { useActionState } from "react";
+import TombolKirim from "@/components/TombolKirim";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
-export default async function Kelola() {
-  if (!(await sudahMasuk())) {
-    return (
-      <main className="mx-auto w-full max-w-md px-4 py-10">
-        <h1 className="text-3xl font-bold text-primary">Kelola Data</h1>
-        <p className="mt-3 text-muted-foreground">
-          Halaman ini khusus pemilik portofolio.
-        </p>
-        <Card className="mt-6">
-          <CardContent>
-            <FormPin />
-          </CardContent>
-        </Card>
-      </main>
-    );
-  }
-
-  const { data: daftarPesan } = await supabaseAdmin
-    .from("buku_tamu")
-    .select("*")
-    .order("created_at", { ascending: false });
+export default function FormProyek({ aksi, proyek = {}, teksTombol }) {
+  const [state, formAction] = useActionState(aksi, { proyek });
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-primary">Kelola Data</h1>
-        <form action={keluarKelola}>
-          <Button type="submit" variant="outline">
-            Keluar
-          </Button>
-        </form>
+    <form action={formAction} className="space-y-4">
+      <input type="hidden" name="id" value={proyek.id ?? ""} />
+
+      <div className="space-y-2">
+        <Label htmlFor="judul">Judul</Label>
+        <Input id="judul" name="judul" defaultValue={state.proyek.judul} />
       </div>
 
-      <h2 className="mt-8 text-2xl font-bold text-primary">Tambah Proyek</h2>
-      <Card className="mt-4">
-        <CardContent>
-          <FormProyek aksi={tambahProyek} teksTombol="Tambah Proyek" />
-        </CardContent>
-      </Card>
-
-      <h2 className="mt-8 text-2xl font-bold text-primary">Pesan Buku Tamu</h2>
-      <div className="mt-4 space-y-4">
-        {daftarPesan &&
-          daftarPesan.map((item) => (
-            <Card key={item.id}>
-              <CardHeader>
-                <CardTitle>{item.nama}</CardTitle>
-                <CardDescription>{item.pesan}</CardDescription>
-                {item.disematkan && <Badge>Disematkan</Badge>}
-              </CardHeader>
-              <CardContent className="flex gap-2">
-                <form action={sematkanPesan}>
-                  <input type="hidden" name="id" value={item.id} />
-                  <input
-                    type="hidden"
-                    name="sematkan"
-                    value={item.disematkan ? "tidak" : "ya"}
-                  />
-                  <Button type="submit" variant="outline" size="sm">
-                    {item.disematkan ? "Lepas Sematan" : "Sematkan"}
-                  </Button>
-                </form>
-                <KonfirmasiHapus
-                  id={item.id}
-                  aksi={hapusPesan}
-                  judul="Hapus pesan ini?"
-                  keterangan={`Pesan dari ${item.nama} akan dihapus permanen dari buku tamu.`}
-                />
-              </CardContent>
-            </Card>
-          ))}
+      <div className="space-y-2">
+        <Label htmlFor="slug">Slug (alamat halaman detail)</Label>
+        <Input
+          id="slug"
+          name="slug"
+          placeholder="buku-tamu"
+          defaultValue={state.proyek.slug}
+        />
       </div>
-    </main>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="kategori">Kategori</Label>
+          <Input
+            id="kategori"
+            name="kategori"
+            placeholder="HTML, CSS, JavaScript, atau Next.js"
+            defaultValue={state.proyek.kategori}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="minggu">Minggu</Label>
+          <Input
+            id="minggu"
+            name="minggu"
+            placeholder="Minggu 15"
+            defaultValue={state.proyek.minggu}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="deskripsi">Deskripsi</Label>
+        <Textarea
+          id="deskripsi"
+          name="deskripsi"
+          rows={2}
+          placeholder="Kalimat singkat di kartu proyek"
+          defaultValue={state.proyek.deskripsi}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="fitur">Fitur (satu baris satu poin)</Label>
+        <Textarea
+          id="fitur"
+          name="fitur"
+          rows={3}
+          defaultValue={state.proyek.fitur?.join("\n")}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="gambar_url">Alamat gambar</Label>
+        <Input
+          id="gambar_url"
+          name="gambar_url"
+          placeholder="/proyek/proyek-buku-tamu.png"
+          defaultValue={state.proyek.gambar_url}
+        />
+      </div>
+
+      <TombolKirim teks={teksTombol} />
+      {state.error && <p className="text-sm text-aksen">{state.error}</p>}
+    </form>
   );
 }
