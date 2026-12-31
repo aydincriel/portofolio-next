@@ -6,7 +6,7 @@ export default function Hero({ nama, tagline }) {
   return (
     <section className="flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
       <Image
-        src="/aydin.jpeg"
+        src="/foto-profil.png"
         alt={`Foto profil ${nama}`}
         width={160}
         height={160}
